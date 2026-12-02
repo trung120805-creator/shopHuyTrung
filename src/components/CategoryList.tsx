@@ -8,22 +8,22 @@ const categoryMeta: Record<
 > = {
   "Thời trang": {
     icon: "👕",
-    color: "#3b82f6",
-    description: "Áo, quần, phụ kiện thời trang",
+    color: "#0284c7",
+    description: "Áo, quần, phong cách thanh lịch",
   },
   "Điện tử": {
     icon: "🎧",
-    color: "#8b5cf6",
+    color: "#4f46e5",
     description: "Tai nghe, chuột, thiết bị số",
   },
   "Gia dụng": {
-    icon: "🏠",
-    color: "#10b981",
+    icon: "💧",
+    color: "#0d9488",
     description: "Đồ dùng tiện ích hàng ngày",
   },
   "Phụ kiện": {
     icon: "🎒",
-    color: "#f59e0b",
+    color: "#0891b2",
     description: "Balo, túi xách, phụ kiện",
   },
 };

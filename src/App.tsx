@@ -1,164 +1,104 @@
 import { useState } from "react";
+import OceanBackground from "./components/OceanBackground";
 import Header from "./components/Header";
 import Banner from "./components/Banner";
 import CategoryList from "./components/CategoryList";
+import SearchBar from "./components/SearchBar";
 import ProductList from "./components/ProductList";
+import CartPanel from "./components/CartPanel";
 import Footer from "./components/Footer";
-import { products, type Product } from "./data/products";
-import { filterProducts } from "./utils/product";
+import { products } from "./data/products";
+import type { Product } from "./data/products";
+import { filterProducts, getCategories } from "./utils/product";
+import type { SortOrder } from "./utils/product";
+import {
+  addToCart,
+  countItems,
+  removeFromCart,
+  updateQuantity,
+} from "./utils/cart";
+import type { CartItem } from "./utils/cart";
 import "./App.css";
 
-type TabKey = "featured" | "cheap" | "electronics" | "lowStock";
-
-type ProductSectionConfig = {
-  key: TabKey;
-  label: string;
-  title: string;
-  subtitle: string;
-  items: Product[];
-};
-
-const PRODUCT_SECTIONS: ProductSectionConfig[] = [
-  {
-    key: "featured",
-    label: "Sản phẩm nổi bật",
-    title: "Sản phẩm nổi bật",
-    subtitle: "Những sản phẩm được yêu thích nhất hiện nay",
-    items: products,
-  },
-  {
-    key: "cheap",
-    label: "Giá dưới 300.000 đ",
-    title: "Giá dưới 300.000 đ",
-    subtitle: "Các sản phẩm giá tốt sắp xếp tăng dần",
-    items: filterProducts(products, { maxPrice: 300000, sort: "asc" }),
-  },
-  {
-    key: "electronics",
-    label: "Đồ điện tử",
-    title: "Đồ điện tử",
-    subtitle: "Thiết bị công nghệ và phụ kiện điện tử",
-    items: filterProducts(products, { category: "Điện tử" }),
-  },
-  {
-    key: "lowStock",
-    label: "Sắp hết hàng",
-    title: "Sản phẩm sắp hết hàng",
-    subtitle: "Số lượng tồn kho từ 1 đến 5 sản phẩm",
-    items: products.filter((p) => p.stock >= 1 && p.stock <= 5),
-  },
-];
-
-type ActiveView =
-  | { type: "tab"; tab: TabKey }
-  | { type: "category"; category: string };
-
 function App() {
-  const [activeView, setActiveView] = useState<ActiveView>({
-    type: "tab",
-    tab: "featured",
-  });
+  // State: dữ liệu thay đổi theo thao tác của người dùng
+  const [cart, setCart] = useState<CartItem[]>([]);
   const [keyword, setKeyword] = useState("");
+  const [category, setCategory] = useState("");
+  const [sort, setSort] = useState<SortOrder | "">("");
+  const [showCart, setShowCart] = useState(false);
+  const [inStockOnly, setInStockOnly] = useState(false);
 
-  const selectedCategory =
-    activeView.type === "category" ? activeView.category : null;
+  // Giá trị suy ra từ state: tính lại mỗi lần render, không cần state riêng
+  const filteredProducts = filterProducts(products, {
+    keyword,
+    category: category || undefined,
+    sort: sort || undefined,
+  });
+  const visibleProducts = inStockOnly
+    ? filteredProducts.filter((p) => p.stock > 0)
+    : filteredProducts;
 
-  const currentSection =
-    activeView.type === "category"
-      ? {
-          title: `Danh mục: ${activeView.category}`,
-          subtitle: `Các sản phẩm thuộc danh mục ${activeView.category}`,
-          items: filterProducts(products, { category: activeView.category }),
-        }
-      : PRODUCT_SECTIONS.find((section) => section.key === activeView.tab) ??
-        PRODUCT_SECTIONS[0];
+  // Hàm xử lý sự kiện: luôn tạo mảng mới, không sửa trực tiếp state cũ
+  const handleAdd = (product: Product) => {
+    setCart((prev) => addToCart(prev, product));
+    setShowCart(true);
+  };
 
-  const displayedItems = keyword.trim()
-    ? filterProducts(currentSection.items, { keyword })
-    : currentSection.items;
+  const handleChangeQuantity = (productId: number, quantity: number) => {
+    setCart((prev) => updateQuantity(prev, productId, quantity));
+  };
 
-  const viewKey =
-    activeView.type === "category"
-      ? `category-${activeView.category}`
-      : `tab-${activeView.tab}`;
+  const handleRemove = (productId: number) => {
+    setCart((prev) => removeFromCart(prev, productId));
+  };
+
+  const handleClear = () => {
+    setCart([]);
+  };
 
   return (
     <>
-      <Header />
+      <OceanBackground />
+      <Header
+        cartCount={countItems(cart)}
+        onCartClick={() => setShowCart(!showCart)}
+      />
       <main>
         <Banner />
         <CategoryList
-          selectedCategory={selectedCategory}
-          onSelectCategory={(category) =>
-            setActiveView({ type: "category", category })
-          }
+          selectedCategory={category || null}
+          onSelectCategory={(selected) => setCategory(selected)}
         />
-
         <div id="products" className="products-stage">
-          <div className="container products-toolbar">
-            <div
-              className="product-tabs"
-              role="tablist"
-              aria-label="Nhóm sản phẩm"
-            >
-              {PRODUCT_SECTIONS.map((section) => {
-                const isActive =
-                  activeView.type === "tab" && activeView.tab === section.key;
-
-                return (
-                  <button
-                    key={section.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    className={`tab-btn ${isActive ? "is-active" : ""}`}
-                    onClick={() =>
-                      setActiveView({ type: "tab", tab: section.key })
-                    }
-                  >
-                    <span>{section.label}</span>
-                    <span className="tab-count">{section.items.length}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="toolbar-actions">
-              {selectedCategory && (
-                <button
-                  type="button"
-                  className="reset-filter-btn"
-                  onClick={() =>
-                    setActiveView({ type: "tab", tab: "featured" })
-                  }
-                >
-                  Đang lọc: {selectedCategory} ✕
-                </button>
-              )}
-
-              <label className="search-box">
-                <span className="search-icon" aria-hidden="true">
-                  ⌕
-                </span>
-                <input
-                  type="search"
-                  placeholder="Tìm sản phẩm..."
-                  value={keyword}
-                  onChange={(e) => setKeyword(e.target.value)}
-                  aria-label="Tìm sản phẩm"
-                />
-              </label>
-            </div>
-          </div>
-
+          <SearchBar
+            keyword={keyword}
+            category={category}
+            sort={sort}
+            inStockOnly={inStockOnly}
+            categories={getCategories(products)}
+            onKeywordChange={setKeyword}
+            onCategoryChange={setCategory}
+            onSortChange={setSort}
+            onInStockOnlyChange={setInStockOnly}
+          />
           <ProductList
-            key={viewKey}
-            title={currentSection.title}
-            subtitle={currentSection.subtitle}
-            items={displayedItems}
+            key={`${keyword}-${category}-${sort}-${inStockOnly}`}
+            title={category ? `Sản phẩm · ${category}` : "Sản phẩm"}
+            items={visibleProducts}
+            onAdd={handleAdd}
           />
         </div>
       </main>
+      {showCart && (
+        <CartPanel
+          items={cart}
+          onChangeQuantity={handleChangeQuantity}
+          onRemove={handleRemove}
+          onClear={handleClear}
+          onClose={() => setShowCart(false)}
+        />
+      )}
       <Footer />
     </>
   );

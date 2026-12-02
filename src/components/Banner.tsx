@@ -5,14 +5,14 @@ export default function Banner() {
         <div className="banner-content">
           <span className="banner-badge">
             <span className="pulse-dot" aria-hidden="true" />
-            Bộ sưu tập mới · Ưu đãi độc quyền
+            Sắc Thủy Biển Xanh · Bộ sưu tập mới
           </span>
           <h1>
-            Nâng tầm trải nghiệm tại <span>ShopHuyTrung</span>
+            Thuận dòng phong cách tại <span>ShopHuyTrung</span>
           </h1>
           <p>
-            Sản phẩm công nghệ, thời trang và gia dụng tinh chọn với mức giá tốt
-            nhất. Miễn phí vận chuyển cho đơn hàng từ 300.000 đ.
+            Không gian mua sắm mang hơi thở đại dương xanh thẳm — tinh gọn,
+            mát lành và chuẩn gu. Miễn phí vận chuyển cho đơn từ 300.000 đ.
           </p>
           <div className="banner-actions">
             <a className="banner-button primary" href="#products">
@@ -27,33 +27,60 @@ export default function Banner() {
 
         <div className="banner-highlights" aria-label="Điểm nổi bật">
           <div className="highlight-card">
-            <span className="highlight-icon">⚡</span>
+            <span className="highlight-icon">🌊</span>
             <div>
               <strong>Giao nhanh 2H</strong>
-              <p>Nội thành siêu tốc</p>
+              <p>Xuyên suốt như dòng chảy</p>
             </div>
           </div>
           <div className="highlight-card">
             <span className="highlight-icon">💎</span>
             <div>
               <strong>Chính hãng 100%</strong>
-              <p>Bảo hành toàn diện</p>
+              <p>Trong trẻo &amp; minh bạch</p>
             </div>
           </div>
           <div className="highlight-card">
-            <span className="highlight-icon">🔄</span>
+            <span className="highlight-icon">⚓</span>
             <div>
               <strong>Đổi trả 30 ngày</strong>
-              <p>An tâm mua sắm</p>
+              <p>Vững vàng an tâm</p>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="banner-visual" aria-hidden="true">
-        <div className="banner-shape shape-1" />
-        <div className="banner-shape shape-2" />
-        <div className="banner-shape shape-3" />
+      <div className="banner-bubbles" aria-hidden="true">
+        <span className="bubble b1" />
+        <span className="bubble b2" />
+        <span className="bubble b3" />
+        <span className="bubble b4" />
+        <span className="bubble b5" />
+        <span className="bubble b6" />
+      </div>
+
+      <div className="banner-waves" aria-hidden="true">
+        <svg
+          className="wave-svg wave-back"
+          viewBox="0 0 1440 120"
+          preserveAspectRatio="none"
+        >
+          <path d="M0,48 C240,108 480,0 720,56 C960,112 1200,12 1440,56 L1440,120 L0,120 Z" />
+        </svg>
+        <svg
+          className="wave-svg wave-mid"
+          viewBox="0 0 1440 120"
+          preserveAspectRatio="none"
+        >
+          <path d="M0,64 C300,10 540,110 840,52 C1080,8 1260,92 1440,48 L1440,120 L0,120 Z" />
+        </svg>
+        <svg
+          className="wave-svg wave-front"
+          viewBox="0 0 1440 120"
+          preserveAspectRatio="none"
+        >
+          <path d="M0,76 C220,24 440,104 720,72 C1000,40 1220,108 1440,68 L1440,120 L0,120 Z" />
+        </svg>
       </div>
     </section>
   );
