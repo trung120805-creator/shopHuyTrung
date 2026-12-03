@@ -3,10 +3,7 @@ export default function Banner() {
     <section id="top" className="banner">
       <div className="banner-grid">
         <div className="banner-content">
-          <span className="banner-badge">
-            <span className="pulse-dot" aria-hidden="true" />
-            Sắc Thủy Biển Xanh · Bộ sưu tập mới
-          </span>
+          <span className="banner-badge">Sắc Thủy Biển Xanh · Bộ sưu tập mới</span>
           <h1>
             Thuận dòng phong cách tại <span>ShopHuyTrung</span>
           </h1>
@@ -48,15 +45,6 @@ export default function Banner() {
             </div>
           </div>
         </div>
-      </div>
-
-      <div className="banner-bubbles" aria-hidden="true">
-        <span className="bubble b1" />
-        <span className="bubble b2" />
-        <span className="bubble b3" />
-        <span className="bubble b4" />
-        <span className="bubble b5" />
-        <span className="bubble b6" />
       </div>
 
       <div className="banner-waves" aria-hidden="true">

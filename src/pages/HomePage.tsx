@@ -1,0 +1,82 @@
+import { useEffect, useState } from "react";
+import Banner from "../components/Banner";
+import CategoryList from "../components/CategoryList";
+import SearchBar from "../components/SearchBar";
+import ProductList from "../components/ProductList";
+import type { Product } from "../data/products";
+import { getProducts } from "../services/productService";
+import { filterProducts, getCategories } from "../utils/product";
+import type { SortOrder } from "../utils/product";
+
+export default function HomePage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [keyword, setKeyword] = useState("");
+  const [category, setCategory] = useState("");
+  const [sort, setSort] = useState<SortOrder | "">("");
+  const [inStockOnly, setInStockOnly] = useState(false);
+
+  useEffect(() => {
+    getProducts()
+      .then((data) => setProducts(data))
+      .catch((err: Error) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="container status loading-state">
+        <div className="spinner" aria-hidden="true" />
+        <p>Đang tải sản phẩm...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="container status error">
+        <p>{error}</p>
+      </div>
+    );
+  }
+
+  const filtered = filterProducts(products, {
+    keyword,
+    category: category || undefined,
+    sort: sort || undefined,
+  });
+  const visible = inStockOnly
+    ? filtered.filter((p) => p.stock > 0)
+    : filtered;
+
+  return (
+    <>
+      <Banner />
+      <CategoryList
+        products={products}
+        selectedCategory={category || null}
+        onSelectCategory={(selected) => setCategory(selected)}
+      />
+      <div id="products" className="products-stage">
+        <SearchBar
+          keyword={keyword}
+          category={category}
+          sort={sort}
+          inStockOnly={inStockOnly}
+          categories={getCategories(products)}
+          onKeywordChange={setKeyword}
+          onCategoryChange={setCategory}
+          onSortChange={setSort}
+          onInStockOnlyChange={setInStockOnly}
+        />
+        <ProductList
+          key={`${keyword}-${category}-${sort}-${inStockOnly}`}
+          title={category ? `Sản phẩm · ${category}` : "Sản phẩm"}
+          items={visible}
+        />
+      </div>
+    </>
+  );
+}

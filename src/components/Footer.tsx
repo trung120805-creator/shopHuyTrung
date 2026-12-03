@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 export default function Footer() {
   const year = new Date().getFullYear();
 
@@ -11,13 +13,22 @@ export default function Footer() {
 
       <div className="container footer-inner">
         <div className="footer-brand">
-          <a href="#top" className="logo">
-            <span className="logo-mark" aria-hidden="true">🌊</span>
+          <Link to="/" className="logo">
+            <span className="logo-mark" aria-hidden="true">
+              🌊
+            </span>
             Shop<span>HuyTrung</span>
-          </a>
+          </Link>
           <p className="footer-desc">
-            Cửa hàng trực tuyến phong cách Đại Dương · Công nghệ lập trình hiện đại.
+            Cửa hàng trực tuyến phong cách Đại Dương · Công nghệ lập trình hiện
+            đại.
           </p>
+        </div>
+
+        <div className="footer-links">
+          <Link to="/">Trang chủ</Link>
+          <Link to="/about">Giới thiệu</Link>
+          <Link to="/cart">Giỏ hàng</Link>
         </div>
 
         <div className="footer-meta">

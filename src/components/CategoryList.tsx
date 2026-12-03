@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { products } from "../data/products";
+import type { Product } from "../data/products";
 import { getCategories, groupByCategory } from "../utils/product";
 
 const categoryMeta: Record<
@@ -28,18 +28,20 @@ const categoryMeta: Record<
   },
 };
 
-const categories = getCategories(products);
-const categoryCounts = groupByCategory(products);
-
 type Props = {
+  products: Product[];
   selectedCategory: string | null;
   onSelectCategory: (category: string) => void;
 };
 
 export default function CategoryList({
+  products,
   selectedCategory,
   onSelectCategory,
 }: Props) {
+  const categories = getCategories(products);
+  const categoryCounts = groupByCategory(products);
+
   return (
     <section id="categories" className="container category-section">
       <div className="section-header">
@@ -60,12 +62,12 @@ export default function CategoryList({
           const isActive = selectedCategory === category;
 
           return (
-            <a
-              href="#products"
+            <button
+              type="button"
               className={`category-card ${isActive ? "is-active" : ""}`}
               key={category}
               style={{ "--cat-color": meta.color } as CSSProperties}
-              onClick={() => onSelectCategory(category)}
+              onClick={() => onSelectCategory(isActive ? "" : category)}
             >
               <div className="category-icon">{meta.icon}</div>
               <div className="category-info">
@@ -73,7 +75,7 @@ export default function CategoryList({
                 <p>{meta.description}</p>
                 <span className="category-count">{count} sản phẩm</span>
               </div>
-            </a>
+            </button>
           );
         })}
       </div>
