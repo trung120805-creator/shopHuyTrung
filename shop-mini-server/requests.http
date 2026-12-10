@@ -1,0 +1,99 @@
+@api = http://localhost:4000/api
+
+### Kiểm tra server
+GET {{api}}/health
+
+### Lấy danh sách danh mục (200 - 4 danh mục)
+GET {{api}}/categories
+
+### Phân trang và sắp xếp giá tăng dần (200)
+GET {{api}}/products?page=1&limit=4&sort=price_asc
+
+### Tìm kiếm không phân biệt dấu (200 - Áo thun basic, Áo khoác gió)
+GET {{api}}/products?keyword=ao
+
+### Lọc theo danh mục
+GET {{api}}/products?categoryId=1
+
+### Query sai sort & page (400 - 2 lỗi tiếng Việt)
+GET {{api}}/products?sort=abc&page=0
+
+### Lấy 1 sản phẩm
+GET {{api}}/products/1
+
+### Thêm sản phẩm hợp lệ (201)
+POST {{api}}/products
+Content-Type: application/json
+
+{
+  "name": "Mũ lưỡi trai",
+  "price": 99000,
+  "categoryId": 4,
+  "stock": 30,
+  "image": "https://placehold.co/400x300?text=Mu+luoi+trai",
+  "description": "Mũ lưỡi trai cotton thoáng mát."
+}
+
+### Thêm sản phẩm sai dữ liệu (400 - 3 lỗi: name, price, categoryId)
+POST {{api}}/products
+Content-Type: application/json
+
+{
+  "name": "A",
+  "price": -1
+}
+
+### Thêm sản phẩm với categoryId không tồn tại (400 - khóa ngoại)
+POST {{api}}/products
+Content-Type: application/json
+
+{
+  "name": "Sản phẩm thử",
+  "price": 50000,
+  "categoryId": 99,
+  "stock": 10
+}
+
+### Đặt hàng thành công (201 - 2 áo + 1 bình)
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerName": "Nguyễn Văn An",
+  "phone": "0901234567",
+  "address": "123 Lê Lợi, Quận 1, TP.HCM",
+  "items": [
+    { "productId": 1, "quantity": 2 },
+    { "productId": 4, "quantity": 1 }
+  ]
+}
+
+### Đặt quá tồn kho (409 - Quần jean slim chỉ còn 5)
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerName": "Trần Thị Bình",
+  "phone": "0912345678",
+  "address": "456 Nguyễn Huệ, Quận 1, TP.HCM",
+  "items": [
+    { "productId": 2, "quantity": 50 }
+  ]
+}
+
+### Lấy danh sách đơn hàng theo trạng thái 
+GET {{api}}/orders?status=pending
+
+### Xem chi tiết đơn hàng
+GET {{api}}/orders/1
+
+### Đổi trạng thái đơn sang cancelled và hoàn tồn kho 
+PATCH {{api}}/orders/1/status
+Content-Type: application/json
+
+{
+  "status": "cancelled"
+}
+
+### Xóa sản phẩm đã có trong đơn hàng (409)
+DELETE {{api}}/products/1
