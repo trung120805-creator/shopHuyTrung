@@ -4,9 +4,9 @@ export type Product = {
   price: number;
   image: string;
   category: string;
+  categoryId?: number;
   stock: number;
   description?: string;
 };
 
-// Lab 4: dữ liệu chính lấy từ /data/products.json qua productService.
 export const products: Product[] = [];

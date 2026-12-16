@@ -1,15 +1,13 @@
-import type { SortOrder } from "../utils/product";
+import type { Category, ProductSort } from "../types/api";
 
 type Props = {
   keyword: string;
-  category: string;
-  sort: SortOrder | "";
-  inStockOnly: boolean;
-  categories: string[];
+  categoryId: string;
+  sort: ProductSort;
+  categories: Category[];
   onKeywordChange: (value: string) => void;
   onCategoryChange: (value: string) => void;
-  onSortChange: (value: SortOrder | "") => void;
-  onInStockOnlyChange: (checked: boolean) => void;
+  onSortChange: (value: ProductSort) => void;
 };
 
 export default function SearchBar(props: Props) {
@@ -30,36 +28,27 @@ export default function SearchBar(props: Props) {
         </label>
 
         <select
-          value={props.category}
+          value={props.categoryId}
           onChange={(e) => props.onCategoryChange(e.target.value)}
           aria-label="Lọc theo danh mục"
         >
           <option value="">Tất cả danh mục</option>
           {props.categories.map((c) => (
-            <option key={c} value={c}>
-              {c}
+            <option key={c.id} value={c.id}>
+              {c.name}
             </option>
           ))}
         </select>
 
         <select
           value={props.sort}
-          onChange={(e) => props.onSortChange(e.target.value as SortOrder | "")}
-          aria-label="Sắp xếp theo giá"
+          onChange={(e) => props.onSortChange(e.target.value as ProductSort)}
+          aria-label="Sắp xếp"
         >
-          <option value="">Sắp xếp mặc định</option>
-          <option value="asc">Giá tăng dần</option>
-          <option value="desc">Giá giảm dần</option>
+          <option value="newest">Mới nhất</option>
+          <option value="price_asc">Giá tăng dần</option>
+          <option value="price_desc">Giá giảm dần</option>
         </select>
-
-        <label className="stock-filter">
-          <input
-            type="checkbox"
-            checked={props.inStockOnly}
-            onChange={(e) => props.onInStockOnlyChange(e.target.checked)}
-          />
-          <span>Chỉ hiện sản phẩm còn hàng</span>
-        </label>
       </div>
     </div>
   );

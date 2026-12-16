@@ -20,7 +20,11 @@ export default function ProductCard({ product, index = 0 }: Props) {
       style={{ "--card-delay": `${index * 60}ms` } as CSSProperties}
     >
       <Link to={`/products/${product.id}`} className="product-image-wrap">
-        <img src={product.image} alt={product.name} loading="lazy" />
+        <img
+          src={product.image || "https://placehold.co/400x300?text=ShopMini"}
+          alt={product.name}
+          loading="lazy"
+        />
         <div className="product-image-overlay" aria-hidden="true" />
         {outOfStock && <span className="badge-out">Hết hàng</span>}
         {lowStock && <span className="badge-low">Còn {product.stock} sp</span>}

@@ -1,38 +1,40 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import type { Product } from "../data/products";
-import {
-  getProductById,
-  getProductsByCategory,
-} from "../services/productService";
+import { getProductById, getProducts } from "../services/productService";
+import { getErrorMessage } from "../services/api";
 import { formatPrice } from "../utils/format";
 import { useCart } from "../hooks/useCart";
 import ProductCard from "../components/ProductCard";
-import OceanStatusCard from "../components/OceanStatusCard";
 
 export default function ProductDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { add } = useCart();
 
-  const [product, setProduct] = useState<Product | undefined>(undefined);
+  const [product, setProduct] = useState<Product | null>(null);
   const [similar, setSimilar] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
     setLoading(true);
     setQuantity(1);
-    const numId = Number(id);
-    getProductById(numId)
+    getProductById(Number(id))
       .then(async (p) => {
         setProduct(p);
-        if (p) {
-          const related = await getProductsByCategory(p.category, p.id);
-          setSimilar(related);
+        setError("");
+        if (p.categoryId) {
+          const res = await getProducts({ categoryId: p.categoryId, limit: 4 });
+          setSimilar(res.items.filter((item) => item.id !== p.id).slice(0, 3));
         } else {
           setSimilar([]);
         }
+      })
+      .catch((err) => {
+        setProduct(null);
+        setError(getErrorMessage(err));
       })
       .finally(() => setLoading(false));
   }, [id]);
@@ -46,15 +48,14 @@ export default function ProductDetailPage() {
     );
   }
 
-  if (!product) {
+  if (error || !product) {
     return (
-      <OceanStatusCard
-        pill="Sản phẩm không tồn tại"
-        icon="🔍"
-        code="404"
-        title="Không tìm thấy sản phẩm"
-        description="Sản phẩm bạn đang tìm không tồn tại, đã ngừng kinh doanh hoặc vừa bị gỡ khỏi danh mục của ShopHuyTrung."
-      />
+      <div className="container status">
+        <p className="error">{error || "Không tìm thấy sản phẩm"}</p>
+        <Link to="/" className="btn btn-ghost">
+          ← Về trang chủ
+        </Link>
+      </div>
     );
   }
 
@@ -70,16 +71,17 @@ export default function ProductDetailPage() {
       <nav className="breadcrumb">
         <Link to="/">Trang chủ</Link>
         <span>/</span>
-        <Link to={`/?category=${encodeURIComponent(product.category)}`}>
-          {product.category}
-        </Link>
+        <span>{product.category}</span>
         <span>/</span>
         <span>{product.name}</span>
       </nav>
 
       <div className="detail">
         <div className="detail-gallery">
-          <img src={product.image} alt={product.name} />
+          <img
+            src={product.image || "https://placehold.co/400x300?text=ShopMini"}
+            alt={product.name}
+          />
           {outOfStock && <span className="badge-out detail-badge">Hết hàng</span>}
         </div>
 

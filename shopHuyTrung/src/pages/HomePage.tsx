@@ -1,81 +1,81 @@
 import { useEffect, useState } from "react";
 import Banner from "../components/Banner";
-import CategoryList from "../components/CategoryList";
 import SearchBar from "../components/SearchBar";
 import ProductList from "../components/ProductList";
-import type { Product } from "../data/products";
-import { getProducts } from "../services/productService";
-import { filterProducts, getCategories } from "../utils/product";
-import type { SortOrder } from "../utils/product";
+import Pagination from "../components/Pagination";
+import type { Category, ProductPage, ProductSort } from "../types/api";
+import { getCategories, getProducts } from "../services/productService";
+import { getErrorMessage } from "../services/api";
 
 export default function HomePage() {
-  const [products, setProducts] = useState<Product[]>([]);
+  const [data, setData] = useState<ProductPage | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const [keyword, setKeyword] = useState("");
-  const [category, setCategory] = useState("");
-  const [sort, setSort] = useState<SortOrder | "">("");
-  const [inStockOnly, setInStockOnly] = useState(false);
+  const [categoryId, setCategoryId] = useState("");
+  const [sort, setSort] = useState<ProductSort>("newest");
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
-    getProducts()
-      .then((data) => setProducts(data))
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setLoading(false));
+    getCategories()
+      .then(setCategories)
+      .catch(() => setCategories([]));
   }, []);
 
-  if (loading) {
-    return (
-      <div className="container status loading-state">
-        <div className="spinner" aria-hidden="true" />
-        <p>Đang tải sản phẩm...</p>
-      </div>
-    );
-  }
+  useEffect(() => {
+    setLoading(true);
+    const timer = setTimeout(() => {
+      getProducts({
+        keyword: keyword || undefined,
+        categoryId: categoryId ? Number(categoryId) : undefined,
+        sort,
+        page,
+        limit: 8,
+      })
+        .then((res) => {
+          setData(res);
+          setError("");
+        })
+        .catch((err) => setError(getErrorMessage(err)))
+        .finally(() => setLoading(false));
+    }, 400);
 
-  if (error) {
-    return (
-      <div className="container status error">
-        <p>{error}</p>
-      </div>
-    );
-  }
+    return () => clearTimeout(timer);
+  }, [keyword, categoryId, sort, page]);
 
-  const filtered = filterProducts(products, {
-    keyword,
-    category: category || undefined,
-    sort: sort || undefined,
-  });
-  const visible = inStockOnly
-    ? filtered.filter((p) => p.stock > 0)
-    : filtered;
+  const changeFilter = (fn: () => void) => {
+    fn();
+    setPage(1);
+  };
 
   return (
     <>
       <Banner />
-      <CategoryList
-        products={products}
-        selectedCategory={category || null}
-        onSelectCategory={(selected) => setCategory(selected)}
-      />
       <div id="products" className="products-stage">
         <SearchBar
           keyword={keyword}
-          category={category}
+          categoryId={categoryId}
           sort={sort}
-          inStockOnly={inStockOnly}
-          categories={getCategories(products)}
-          onKeywordChange={setKeyword}
-          onCategoryChange={setCategory}
-          onSortChange={setSort}
-          onInStockOnlyChange={setInStockOnly}
+          categories={categories}
+          onKeywordChange={(v) => changeFilter(() => setKeyword(v))}
+          onCategoryChange={(v) => changeFilter(() => setCategoryId(v))}
+          onSortChange={(v) => changeFilter(() => setSort(v))}
         />
-        <ProductList
-          key={`${keyword}-${category}-${sort}-${inStockOnly}`}
-          title={category ? `Sản phẩm · ${category}` : "Sản phẩm"}
-          items={visible}
-        />
+        {error && <p className="container status error">{error}</p>}
+        {loading && !data && (
+          <div className="container status loading-state">
+            <div className="spinner" aria-hidden="true" />
+            <p>Đang tải sản phẩm...</p>
+          </div>
+        )}
+        {data && (
+          <div className={loading ? "loading-fade" : ""}>
+            <ProductList title="Sản phẩm" items={data.items} />
+            <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />
+          </div>
+        )}
       </div>
     </>
   );
