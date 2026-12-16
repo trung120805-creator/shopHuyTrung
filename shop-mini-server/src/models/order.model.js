@@ -1,5 +1,23 @@
 import { supabase } from "../lib/supabase.js";
 
+const vnFormatter = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Ho_Chi_Minh",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+});
+
+function formatVietnamTime(value) {
+  if (!value) return value;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return `${vnFormatter.format(date).replace(" ", "T")}+07:00`;
+}
+
 function formatOrder(row) {
   return {
     id: row.id,
@@ -9,7 +27,7 @@ function formatOrder(row) {
     address: row.address,
     total: row.total,
     status: row.status,
-    createdAt: row.created_at,
+    createdAt: formatVietnamTime(row.created_at),
     items: (row.order_items ?? []).map((item) => ({
       productId: item.product_id,
       name: item.products?.name ?? "",
@@ -66,6 +84,22 @@ export async function findById(id) {
 
   if (error) throw error;
   return data ? formatOrder(data) : undefined;
+}
+
+export async function findByUser(userId) {
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id, total, status, created_at")
+    .eq("user_id", userId)
+    .order("id", { ascending: false });
+
+  if (error) throw error;
+  return data.map((row) => ({
+    id: row.id,
+    total: row.total,
+    status: row.status,
+    createdAt: formatVietnamTime(row.created_at),
+  }));
 }
 
 export async function updateStatus(id, status) {

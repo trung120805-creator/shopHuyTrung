@@ -97,3 +97,46 @@ Content-Type: application/json
 
 ### Xóa sản phẩm đã có trong đơn hàng (409)
 DELETE {{api}}/products/1
+
+
+### ====== LAB 8: AUTH & PHÂN QUYỀN ======
+@token = dan-token-vao-day
+
+### Đăng ký
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Nguyễn Văn An",
+  "email": "an@example.com",
+  "password": "MatKhau123"
+}
+
+### Đăng nhập
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "an@example.com",
+  "password": "MatKhau123"
+}
+
+### Tôi là ai
+GET {{base}}/auth/me
+Authorization: Bearer {{token}}
+
+### Thêm sản phẩm (khách thường: 403, admin: 201)
+POST {{base}}/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Mũ lưỡi trai",
+  "price": 120000,
+  "stock": 10,
+  "categoryId": 1
+}
+
+### Đơn của tôi
+GET {{base}}/orders/my
+Authorization: Bearer {{token}}
