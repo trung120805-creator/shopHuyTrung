@@ -42,3 +42,175 @@ CREATE TABLE IF NOT EXISTS public.order_items (
   quantity INTEGER NOT NULL CHECK (quantity > 0),
   unit_price INTEGER NOT NULL CHECK (unit_price >= 0)
 );
+
+-- Indexes cho khóa ngoại
+CREATE INDEX IF NOT EXISTS idx_products_category_id ON public.products(category_id);
+CREATE INDEX IF NOT EXISTS idx_orders_user_id ON public.orders(user_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON public.order_items(order_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_product_id ON public.order_items(product_id);
+
+-- Quyền truy cập và RLS cho Supabase Data API
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT ON TABLE public.categories TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.products TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.users TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.orders TO anon, authenticated;
+GRANT SELECT, INSERT ON TABLE public.order_items TO anon, authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
+
+ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow public read categories" ON public.categories
+  FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "Allow public insert categories" ON public.categories
+  FOR INSERT TO anon, authenticated WITH CHECK (true);
+
+CREATE POLICY "Allow public read products" ON public.products
+  FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "Allow public insert products" ON public.products
+  FOR INSERT TO anon, authenticated WITH CHECK (true);
+CREATE POLICY "Allow public update products" ON public.products
+  FOR UPDATE TO anon, authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow public delete products" ON public.products
+  FOR DELETE TO anon, authenticated USING (true);
+
+CREATE POLICY "Allow public read users" ON public.users
+  FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "Allow public insert users" ON public.users
+  FOR INSERT TO anon, authenticated WITH CHECK (true);
+CREATE POLICY "Allow public update users" ON public.users
+  FOR UPDATE TO anon, authenticated USING (true) WITH CHECK (true);
+
+CREATE POLICY "Allow public read orders" ON public.orders
+  FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "Allow public insert orders" ON public.orders
+  FOR INSERT TO anon, authenticated WITH CHECK (true);
+CREATE POLICY "Allow public update orders" ON public.orders
+  FOR UPDATE TO anon, authenticated USING (true) WITH CHECK (true);
+
+CREATE POLICY "Allow public read order_items" ON public.order_items
+  FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "Allow public insert order_items" ON public.order_items
+  FOR INSERT TO anon, authenticated WITH CHECK (true);
+
+-- Transaction đặt hàng: khóa dòng FOR UPDATE, tính tổng từ giá CSDL, trừ tồn kho
+CREATE OR REPLACE FUNCTION public.create_order(
+  p_customer_name TEXT,
+  p_phone TEXT,
+  p_address TEXT,
+  p_items JSONB,
+  p_user_id BIGINT DEFAULT NULL
+)
+RETURNS BIGINT
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_item JSONB;
+  v_product RECORD;
+  v_product_id BIGINT;
+  v_quantity INTEGER;
+  v_total INTEGER := 0;
+  v_order_id BIGINT;
+BEGIN
+  IF p_items IS NULL OR jsonb_array_length(p_items) = 0 THEN
+    RAISE EXCEPTION 'Giỏ hàng đang trống' USING ERRCODE = 'P0001';
+  END IF;
+
+  FOR v_item IN SELECT * FROM jsonb_array_elements(p_items)
+  LOOP
+    v_product_id := (v_item->>'productId')::BIGINT;
+    v_quantity := (v_item->>'quantity')::INTEGER;
+
+    SELECT id, name, price, stock
+    INTO v_product
+    FROM public.products
+    WHERE id = v_product_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'NOT_FOUND:Sản phẩm #% không tồn tại', v_product_id USING ERRCODE = 'P0002';
+    END IF;
+
+    IF v_product.stock < v_quantity THEN
+      RAISE EXCEPTION 'OUT_OF_STOCK:"%" chỉ còn % sản phẩm', v_product.name, v_product.stock USING ERRCODE = 'P0003';
+    END IF;
+
+    v_total := v_total + (v_product.price * v_quantity);
+  END LOOP;
+
+  INSERT INTO public.orders (user_id, customer_name, phone, address, total)
+  VALUES (p_user_id, p_customer_name, p_phone, p_address, v_total)
+  RETURNING id INTO v_order_id;
+
+  FOR v_item IN SELECT * FROM jsonb_array_elements(p_items)
+  LOOP
+    v_product_id := (v_item->>'productId')::BIGINT;
+    v_quantity := (v_item->>'quantity')::INTEGER;
+
+    SELECT price INTO v_product FROM public.products WHERE id = v_product_id;
+
+    INSERT INTO public.order_items (order_id, product_id, quantity, unit_price)
+    VALUES (v_order_id, v_product_id, v_quantity, v_product.price);
+
+    UPDATE public.products
+    SET stock = stock - v_quantity
+    WHERE id = v_product_id;
+  END LOOP;
+
+  RETURN v_order_id;
+END;
+$$;
+
+-- Transaction cập nhật trạng thái đơn & hoàn tồn kho khi chuyển sang cancelled
+CREATE OR REPLACE FUNCTION public.update_order_status(
+  p_order_id BIGINT,
+  p_status TEXT
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_order RECORD;
+  v_item RECORD;
+BEGIN
+  SELECT id, status INTO v_order
+  FROM public.orders
+  WHERE id = p_order_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN FALSE;
+  END IF;
+
+  IF v_order.status = p_status THEN
+    RETURN TRUE;
+  END IF;
+
+  IF p_status = 'cancelled' AND v_order.status <> 'cancelled' THEN
+    FOR v_item IN
+      SELECT product_id, quantity FROM public.order_items WHERE order_id = p_order_id
+    LOOP
+      UPDATE public.products
+      SET stock = stock + v_item.quantity
+      WHERE id = v_item.product_id;
+    END LOOP;
+  END IF;
+
+  UPDATE public.orders
+  SET status = p_status
+  WHERE id = p_order_id;
+
+  RETURN TRUE;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.create_order(TEXT, TEXT, TEXT, JSONB, BIGINT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.update_order_status(BIGINT, TEXT) TO anon, authenticated;
