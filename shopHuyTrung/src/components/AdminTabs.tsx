@@ -21,6 +21,12 @@ export default function AdminTabs() {
       >
         🛍️ Quản lý sản phẩm
       </NavLink>
+      <NavLink
+        to="/admin/categories"
+        className={({ isActive }) => `admin-tab ${isActive ? "is-active" : ""}`}
+      >
+        🏷️ Quản lý danh mục
+      </NavLink>
     </div>
   );
 }

@@ -26,6 +26,20 @@ export async function getCategories(): Promise<Category[]> {
   return res.data;
 }
 
+export async function createCategory(name: string): Promise<Category> {
+  const res = await api.post<Category>("/categories", { name });
+  return res.data;
+}
+
+export async function updateCategory(id: number, name: string): Promise<Category> {
+  const res = await api.put<Category>(`/categories/${id}`, { name });
+  return res.data;
+}
+
+export async function deleteCategory(id: number): Promise<void> {
+  await api.delete(`/categories/${id}`);
+}
+
 export async function createProduct(input: ProductInput): Promise<Product> {
   const res = await api.post<Product>("/products", input);
   return res.data;

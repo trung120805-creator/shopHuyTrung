@@ -68,6 +68,10 @@ CREATE POLICY "Allow public read categories" ON public.categories
   FOR SELECT TO anon, authenticated USING (true);
 CREATE POLICY "Allow public insert categories" ON public.categories
   FOR INSERT TO anon, authenticated WITH CHECK (true);
+CREATE POLICY "Allow public update categories" ON public.categories
+  FOR UPDATE TO anon, authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow public delete categories" ON public.categories
+  FOR DELETE TO anon, authenticated USING (true);
 
 CREATE POLICY "Allow public read products" ON public.products
   FOR SELECT TO anon, authenticated USING (true);

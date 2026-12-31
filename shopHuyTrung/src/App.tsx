@@ -12,6 +12,7 @@ import MyOrdersPage from "./pages/MyOrdersPage";
 import AdminStatsPage from "./pages/admin/AdminStatsPage";
 import AdminOrdersPage from "./pages/admin/AdminOrdersPage";
 import AdminProductsPage from "./pages/admin/AdminProductsPage";
+import AdminCategoriesPage from "./pages/admin/AdminCategoriesPage";
 import AboutPage from "./pages/AboutPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import "./App.css";
@@ -70,6 +71,14 @@ function App() {
           element={
             <ProtectedRoute role="admin">
               <AdminProductsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="admin/categories"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminCategoriesPage />
             </ProtectedRoute>
           }
         />

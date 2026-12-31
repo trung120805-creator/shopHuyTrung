@@ -3,6 +3,7 @@ import type { Product } from "../data/products";
 export type Category = {
   id: number;
   name: string;
+  productCount?: number;
 };
 
 export type ProductSort = "newest" | "price_asc" | "price_desc";
